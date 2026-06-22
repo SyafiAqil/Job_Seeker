@@ -1,0 +1,110 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  // output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  //url      = env("DATABASE_URL")
+}
+
+model users {
+  id         Int       @id @default(autoincrement())
+  name       String    @default("")
+  email      String    @unique
+  password   String    @default("")
+  role       user_role @default(Society)
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  society    society?
+  company    company?
+}
+
+enum user_role {
+  HRD
+  Society
+  Admin
+}
+
+model company {
+  id                 Int                  @id @default(autoincrement())
+  name               String               @default("")
+  address            String               @default("")
+  phone              String               @unique
+  description        String               @default("")
+  user_id            Int                  @unique
+  created_at         DateTime             @default(now())
+  updated_at         DateTime             @updatedAt
+  user               users                @relation(fields: [user_id], references: [id])
+  available_position available_position[]
+}
+
+model available_position {
+  id                    Int                @id @default(autoincrement())
+  position_name         String             @default("")
+  capacity              Int                @default(0)
+  description           String             @default("")
+  submission_start_date DateTime           @default(now())
+  submission_end_date   DateTime           @default(now())
+  company_id            Int
+  created_at            DateTime           @default(now())
+  updated_at            DateTime           @updatedAt
+  company               company            @relation(fields: [company_id], references: [id])
+  position_applied      position_applied[]
+}
+
+model society {
+  id               Int                @id @default(autoincrement())
+  name             String             @default("")
+  address          String             @default("")
+  phone            String             @unique
+  date_of_birth    DateTime
+  gender           gender             @default(unknown)
+  user_id          Int                @unique
+  created_at       DateTime           @default(now())
+  updated_at       DateTime           @updatedAt
+  society          users              @relation(fields: [user_id], references: [id])
+  portofolio       portofolio[]
+  position_applied position_applied[]
+}
+
+enum gender {
+  unknown
+  male
+  female
+}
+
+model portofolio {
+  id          Int      @id @default(autoincrement())
+  skill       String   @default("")
+  description String   @default("") @db.LongText
+  file        String   @default("") @db.LongText
+  society_id  Int
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+  portofolio  society  @relation(fields: [society_id], references: [id])
+}
+
+model position_applied {
+  id                    Int                @id @default(autoincrement())
+  available_position_id Int
+  society_id            Int
+  apply_date            DateTime           @default(now())
+  status                status             @default(PENDING)
+  created_at            DateTime           @default(now())
+  updated_at            DateTime           @updatedAt
+  position_applied      society            @relation(fields: [society_id], references: [id])
+  position_applied2     available_position @relation(fields: [available_position_id], references: [id])
+}
+
+enum status {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
